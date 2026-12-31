@@ -53,7 +53,11 @@ function resize() {
   wide = H <= 520 && W > H;
   X = wide ? W * 0.36 : W * 0.5;
   Y = H * (wide ? 0.57 : 0.493);
-  R = Math.min(W * (wide ? 0.232 : 0.405), H * (wide ? 0.34 : 0.245));
+  // Match the first-frame poster, leaving room for the rings on portrait screens.
+  R =
+    H >= W
+      ? Math.min(W * 0.37, H * 0.225)
+      : Math.min(W * (wide ? 0.232 : 0.405), H * (wide ? 0.34 : 0.245));
   for (let c of [front, back]) {
     let e = c.canvas;
     e.width = W * D;
@@ -513,6 +517,7 @@ function setMode(m) {
     $("skillLabel").textContent = "长按蓄力，点亮 2027";
   }
   if (m === "dawn") {
+    greetingSeen = false;
     toast("");
     power = 1;
     charging = false;
@@ -525,7 +530,7 @@ function setMode(m) {
     navigator.vibrate?.([26, 70, 65]);
   }
   if (m === "explore") {
-    toast("轻触星光寻找彩蛋，点按夜空放烟花", 3900);
+    welcomePlayer();
   }
 }
 let nextFire = 0;

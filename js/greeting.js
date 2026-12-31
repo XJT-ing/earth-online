@@ -70,20 +70,36 @@ function paintHorizon() {
   c.restore();
   flare(c, w / 2, y - 5, 310, 1.26);
 }
-$("brand").onclick = () => {
+let greetingSeen = false;
+
+function showGreeting() {
   if (dialogOpen()) return;
   paintHorizon();
-  letter.showModal();
+  if (letter.showModal) letter.showModal();
+  else {
+    letter.classList.add("legacy");
+    letter.setAttribute("open", "");
+  }
   letter.scrollTop = 0;
-};
-$("letter-close").onclick = () => letter.close();
-letter.addEventListener("click", (e) => {
-  const r = letter.getBoundingClientRect();
-  if (
-    e.target === letter &&
-    (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-  )
-    letter.close();
+  if (mode === "dawn" || mode === "explore") greetingSeen = true;
+}
+
+function welcomePlayer() {
+  const hint = () => toast("轻触星光寻找彩蛋，点按夜空放烟花", 3900);
+  // Don't interrupt the player twice if they read the card during the fireworks.
+  if (greetingSeen) return hint();
+  showGreeting();
+  letter.addEventListener("close", hint, { once: true });
+}
+
+$("brand").onclick = showGreeting;
+// A click bubbles from the artwork, text or close button. Scrolling stays native.
+letter.addEventListener("click", () => {
+  if (letter.close) letter.close();
+  else {
+    letter.removeAttribute("open");
+    letter.dispatchEvent(new Event("close"));
+  }
 });
 window.addEventListener("load", () => {
   if (letter.open) requestAnimationFrame(paintHorizon);

@@ -17,8 +17,22 @@
   --gold: #ffdda2;
   --serif: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
 }
+#greeting:not([open]) {
+  display: none;
+}
 #greeting[open] {
+  cursor: pointer;
   animation: unseal 0.48s ease-out;
+}
+/* Center the card in older WebViews without native dialog support. */
+#greeting[open].legacy {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  margin: auto;
+  height: fit-content;
+  overflow: auto;
+  box-shadow: 0 0 0 100vmax #010716bd;
 }
 #greeting::backdrop {
   background: #010716bd;

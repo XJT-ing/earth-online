@@ -47,6 +47,12 @@ main {
   background: #0a2144 url(preview/poster.jpg) center / cover;
   box-shadow: 0 0 5px #8ce5ff, 0 0 34px #207ff2aa;
 }
+@media (orientation: portrait) {
+  #earth.poster {
+    width: min(74vw, 45vh);
+    height: min(74vw, 45vh);
+  }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   #earth.poster {
     left: 36%;
