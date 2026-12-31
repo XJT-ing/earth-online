@@ -2,6 +2,10 @@
 
 一张可以旋转地球、点亮日出、收集彩蛋的元旦贺卡。倒计时为剧情模拟，随时可以重玩。
 
+[在线体验](https://xjt-ing.github.io/earth-online/)
+
+<img src="assets/qr.png" width="192" alt="扫码打开 Earth Online 2027" />
+
 ## 体验
 
 - 点击左上角 **EARTH ONLINE** 打开新年贺卡。关闭后继续当前进度。
