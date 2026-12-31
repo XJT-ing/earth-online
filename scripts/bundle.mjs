@@ -1,32 +1,43 @@
-// Package a standalone, offline HTML page with no external dependencies.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+// Publish a self-contained first frame. Only the optional 2K upgrades need the network.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const target = resolve(process.argv[2] ?? resolve(root, "dist/Earth-Online-2027.html"));
-const images = {};
-for (const filename of readdirSync(resolve(root, "assets/textures"))) {
-  if (!/^2k_.*\.jpg$/.test(filename)) continue;
-  const data = readFileSync(resolve(root, "assets/textures", filename));
-  images[filename.slice(3, -4)] = "data:image/jpeg;base64," + data.toString("base64");
+const web = process.argv[2] === "--web";
+const target = web
+  ? resolve(root, "index.html")
+  : resolve(process.argv[2] ?? resolve(root, "dist/Earth-Online-2027.html"));
+function jpeg(name, preview = web) {
+  const prefix = preview ? "assets/preview/" : "assets/textures/2k_";
+  return "data:image/jpeg;base64," + readFileSync(resolve(root, prefix + name + ".jpg"), "base64");
 }
-const { stars_milky_way, ...earthAssets } = images;
-let html = read("index.html");
+const images = {};
+for (const name of ["earth_daymap", "earth_nightmap", "earth_clouds", "moon"]) {
+  images[name] = jpeg(name);
+}
+let html = read("index.template.html");
 html = html.replace(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g, (_, file) => {
-  const css = read(file).replace("textures/2k_stars_milky_way.jpg", stars_milky_way);
+  const css = read(file)
+    .replace("preview/poster.jpg", () => jpeg("poster", true))
+    .replace("textures/2k_stars_milky_way.jpg", () => jpeg("stars_milky_way"));
   return "<style>" + css + "</style>";
 });
+html = html.replace(
+  '<script src="js/planet.js">',
+  () =>
+    "<script>window.earthAssets=" +
+    JSON.stringify(images) +
+    ";window.earthHD=" +
+    web +
+    ';</script>\n    <script src="js/planet.js">',
+);
 html = html.replace(
   /<script src="([^"]+)"><\/script>/g,
   (_, file) => "<script>" + read(file) + "</script>",
 );
-html = html.replace(
-  "</head>",
-  () => "<script>window.earthAssets=" + JSON.stringify(earthAssets) + "</script></head>",
-);
-if (html.match(/data:image\/jpeg;base64,/g)?.length !== 5 || html.includes("<script src="))
-  throw Error("Incomplete offline bundle");
+if (html.match(/data:image\/jpeg;base64,/g)?.length !== 6 || html.includes("<script src="))
+  throw Error("Incomplete bundle");
 mkdirSync(dirname(target), { recursive: true });
 writeFileSync(target, html);
-console.log(target);
+console.log(target, Buffer.byteLength(html), "bytes");

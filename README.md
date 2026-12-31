@@ -2,7 +2,7 @@
 
 一张可以旋转地球、点亮日出、收集彩蛋的元旦贺卡。倒计时为剧情模拟，随时可以重玩。
 
-[在线体验](https://xjt-ing.github.io/earth-online/)
+[在线体验](https://xjt-ing.github.io/earth-online/) · [兼容模式](https://xjt-ing.github.io/earth-online/?mode=compat)（仅用 Canvas 2D，无需另行下载高清贴图）
 
 <img src="assets/qr.png" width="192" alt="扫码打开 Earth Online 2027" />
 
@@ -21,7 +21,13 @@
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-在浏览器打开 [本地预览](http://127.0.0.1:8000/)。发布到静态托管服务时保留 `index.html`、`js/` 和 `assets/` 的相对路径。
+在浏览器打开 [本地预览](http://127.0.0.1:8000/)。修改 `index.template.html`、`js/` 或 `assets/` 后，用 Node.js 18+ 重新生成并提交 `index.html`。
+
+```sh
+node scripts/bundle.mjs --web
+```
+
+线上入口内嵌首帧、轻量贴图、样式和脚本。首帧绘制成功后才允许滑动。WebGL 不可用、首帧透明或上下文丢失时，切换为 Canvas 2D。高清昼夜和云层贴图从同站的 `assets/textures/` 逐张加载，失败时保留轻量版。
 
 ## 导出离线版
 
@@ -35,7 +41,9 @@ node scripts/bundle.mjs
 
 | 路径 | 内容 |
 | --- | --- |
-| `index.html` | 页面结构和贺卡正文 |
+| `index.template.html` | 页面结构和贺卡正文 |
+| `index.html` | 生成的线上入口 |
+| `assets/preview/` | 缩小的首屏贴图及球面预渲染图 |
 | `assets/style.css` | 手势提示、时钟、游戏界面与屏幕适配 |
 | `assets/greeting.css` | 贺卡版式 |
 | `assets/textures/` | 昼夜地球、云层、月球和银河贴图 |
@@ -48,4 +56,3 @@ node scripts/bundle.mjs
 ## 贴图署名
 
 地球日景、夜景、云层、月球和银河的五张 2K 贴图来自 [Solar System Scope](https://www.solarsystemscope.com/textures/)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。页面在渲染时进行了投影、着色、光照和合成处理。
-

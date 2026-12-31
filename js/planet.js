@@ -6,12 +6,33 @@ const TAU = Math.PI * 2,
     return x * x * (3 - 2 * x);
   },
   $ = (id) => document.getElementById(id);
-const textures = ["earth_daymap", "earth_nightmap", "earth_clouds", "moon"].map((name) => {
-  const im = new Image();
-  im.src = window.earthAssets?.[name] ?? "assets/textures/2k_" + name + ".jpg";
-  return im;
+const maps = ["earth_daymap", "earth_nightmap", "earth_clouds", "moon"];
+const textures = [];
+function readMap(src, timeout) {
+  return new Promise((resolve) => {
+    const im = new Image();
+    const finish = (value) => {
+      clearTimeout(timer);
+      im.onload = im.onerror = null;
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), timeout);
+    im.onload = () => finish(im.naturalWidth ? im : null);
+    im.onerror = () => finish(null);
+    im.src = src;
+  });
+}
+// The Moon is decorative. A missing cloud or night layer is a black texture.
+const loading = maps.map(async (name, j) => {
+  const src = window.earthAssets?.[name] ?? "assets/preview/" + name + ".jpg";
+  const im = await readMap(src, window.earthAssets ? 2500 : 6000);
+  if (!im && (j === 1 || j === 2)) {
+    const blank = document.createElement("canvas");
+    blank.width = blank.height = 2;
+    textures[j] = blank;
+  } else textures[j] = im;
 });
-const loaded = Promise.all(textures.map((im) => im.decode()));
+const loaded = Promise.all(loading.slice(0, 3));
 const vsrc = "attribute vec2 pos;varying vec2 uv;void main(){uv=pos;gl_Position=vec4(pos,0.,1.);}";
 const fsrc = `precision highp float;
 varying vec2 uv;
@@ -76,7 +97,7 @@ void main(){
  vec2 mesh=abs(fract(ll)-.5);
  col+=vec3(.28,.72,1.)*pulse*(.11+.35*rim)*smoothstep(.471,.498,max(mesh.x,mesh.y));
  col+=vec3(1.,.56,.07)*burst*exp(-abs(s)*4.);
- 
+
  gl_FragColor=vec4(col,1.-smoothstep(.996,1.,r));
 }`;
 function gpu(canvas) {
@@ -108,36 +129,61 @@ function gpu(canvas) {
   g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
   g.vertexAttribPointer(i, 2, g.FLOAT, false, 0, 0);
   g.enableVertexAttribArray(i);
-  ["dayTex", "cityTex", "cloudTex"].forEach((k, j) => {
+  const handles = [];
+  function upload(j, image) {
+    const handle = g.createTexture();
+    if (!handle) return false;
     g.activeTexture(g.TEXTURE0 + j);
-    g.bindTexture(g.TEXTURE_2D, g.createTexture());
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, textures[j]);
+    g.bindTexture(g.TEXTURE_2D, handle);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, image);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     g.generateMipmap(g.TEXTURE_2D);
+    if (g.getError() !== g.NO_ERROR || g.isContextLost()) {
+      g.deleteTexture(handle);
+      g.bindTexture(g.TEXTURE_2D, handles[j] || null);
+      return false;
+    }
+    if (handles[j]) g.deleteTexture(handles[j]);
+    handles[j] = handle;
+    return true;
+  }
+  ["dayTex", "cityTex", "cloudTex"].forEach((k, j) => {
+    if (!upload(j, textures[j])) throw Error("Texture upload failed");
     g.uniform1i(loc(k), j);
   });
   let a = loc("u"),
     b = loc("fx");
-  return (lon, lat, time, sun, scan, power, flash, aim) => {
+  let first = true;
+  const draw = (lon, lat, time, sun, scan, power, flash, aim) => {
     g.viewport(0, 0, canvas.width, canvas.height);
     g.uniform4f(a, lon, lat, time * 0.00042, sun);
     g.uniform4f(b, aim, scan, power, flash);
     g.drawArrays(g.TRIANGLES, 0, 3);
+    if (first) {
+      const pixel = new Uint8Array(4);
+      g.readPixels(canvas.width >> 1, canvas.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, pixel);
+      if (!pixel[3] || g.getError() !== g.NO_ERROR) throw Error("Empty WebGL frame");
+      first = false;
+    }
   };
+  draw.upgrade = upload;
+  return draw;
 }
 // Canvas renderer for browsers without WebGL. Cache spherical projection between vertical drags.
 function cpu(canvas) {
   const ctx = canvas.getContext("2d"),
-    w = (canvas.width = canvas.height = 600),
+    w = (canvas.width = canvas.height = 448),
     out = ctx.createImageData(w, w),
     d = out.data;
   const [day, night, cloud] = textures.slice(0, 3).map((im) => {
     const a = document.createElement("canvas");
-    a.width = 2048;
-    a.height = 1024;
+    a.width = 1024;
+    a.height = 512;
     let c = a.getContext("2d");
-    c.drawImage(im, 0, 0);
-    return c.getImageData(0, 0, 2048, 1024).data;
+    c.drawImage(im, 0, 0, a.width, a.height);
+    const data = c.getImageData(0, 0, a.width, a.height).data;
+    a.width = a.height = 1;
+    return data;
   });
   let x = [],
     y = [],
@@ -159,15 +205,20 @@ function cpu(canvas) {
     rim = Float32Array.from(z, (k) => (1 - k) ** 3);
   let oldLat, oldSun;
   return (lon, lat, t, sun, scan, pow) => {
-    let shift = (lon * 2048) | 0,
-      dr = (t * 0.86) | 0;
+    let shift = (lon * 1024) | 0,
+      dr = (t * 0.43) | 0;
     if (lat !== oldLat) {
       let C = Math.cos(lat),
         S = Math.sin(lat);
       for (let j = 0; j < x.length; j++) {
         uv[j] =
-          (((512 - (Math.asin(y[j] * C + z[j] * S) * 1024) / Math.PI) | 0) << 11) +
-          ((1024 + (Math.atan2(x[j], z[j] * C - y[j] * S) * 2048) / TAU) | 0);
+          (clamp(
+            (256 - (Math.asin(clamp(y[j] * C + z[j] * S, -1, 1)) * 512) / Math.PI) | 0,
+            0,
+            511,
+          ) <<
+            10) +
+          (((512 + (Math.atan2(x[j], z[j] * C - y[j] * S) * 1024) / TAU) | 0) & 1023);
       }
       oldLat = lat;
     }
@@ -185,9 +236,9 @@ function cpu(canvas) {
     for (let j = 0; j < x.length; j++) {
       let i = ids[j],
         k = uv[j],
-        a = ((k & ~2047) | ((k + shift) & 2047)) * 4,
+        a = ((k & ~1023) | ((k + shift) & 1023)) * 4,
         b = light[j],
-        c = cloud[((k & ~2047) | ((k + shift + dr) & 2047)) * 4] / 255,
+        c = cloud[((k & ~1023) | ((k + shift + dr) & 1023)) * 4] / 255,
         l = Math.max(0, night[a] - night[a + 2] * 0.44 - 9) * (1 - b),
         r = rim[j],
         f = 1 - b,
@@ -203,18 +254,42 @@ function cpu(canvas) {
 let renderPlanet,
   software = false,
   planet = $("earth");
+function useCanvas() {
+  software = true;
+  const n = planet.cloneNode();
+  planet.replaceWith(n);
+  planet = n;
+  renderPlanet = cpu(n);
+}
 function startPlanet() {
+  if (new URLSearchParams(window.location.search).get("mode") === "compat") return useCanvas();
   try {
     renderPlanet = gpu(planet);
-  } catch (e) {
-    software = true;
-    const n = planet.cloneNode();
-    planet.replaceWith(n);
-    planet = n;
-    renderPlanet = cpu(n);
+    planet.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      if (e.target === planet) {
+        useCanvas();
+        lastGl = -10;
+      }
+    });
+  } catch {
+    useCanvas();
   }
-  planet.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  planet.addEventListener("webglcontextrestored", () => {
-    renderPlanet = gpu(planet);
-  });
+}
+// Keep the previous texture until its replacement is ready on the GPU.
+async function enhancePlanet() {
+  if (!window.earthHD || navigator.connection?.saveData) return;
+  const renderer = renderPlanet;
+  for (const j of [0, 1, 2]) {
+    if (renderer !== renderPlanet || !renderer.upgrade) break;
+    const image = await readMap("assets/textures/2k_" + maps[j] + ".jpg", 15000);
+    if (!image || renderer !== renderPlanet) continue;
+    try {
+      renderer.upgrade(j, image);
+    } catch {
+      useCanvas();
+      lastGl = -10;
+      break;
+    }
+  }
 }

@@ -71,7 +71,9 @@ function resize() {
     Math.random(),
   ]);
   lastGl = -10;
-  makeSky();
+  // Drawing the nebula is optional and expensive on mobile CPUs.
+  clearTimeout(timers.sky);
+  timers.sky = setTimeout(makeSky, 100);
 }
 window.addEventListener("resize", () => {
   if (renderPlanet) resize();
@@ -158,7 +160,7 @@ function background(r) {
   c.beginPath();
   c.arc(0, 0, mr, 0, TAU);
   c.clip();
-  c.drawImage(textures[3], -mr * 2.5 + mr * u, -mr, mr * 4, mr * 2);
+  if (textures[3]) c.drawImage(textures[3], -mr * 2.5 + mr * u, -mr, mr * 4, mr * 2);
   let sh = c.createRadialGradient(-mr * 0.63, mr * 0.4, 0, -mr * 0.61, mr * 0.44, 1.76 * mr);
   sh.addColorStop(0, "#030918");
   sh.addColorStop(0.61, "#05112afc");
@@ -619,7 +621,7 @@ function paint() {
     (!software && (mode !== "idle" || t - lastGl > 0.065)) ||
     t - lastGl > (grip || mode === "dawn" || mode === "push" ? 0.043 : 0.09)
   ) {
-    renderPlanet(
+    const args = [
       lon,
       lat,
       t,
@@ -628,7 +630,14 @@ function paint() {
       power,
       flash,
       aim * Math.max(power, sun * 0.78, mode === "dawn" ? 1 - sun * 0.22 : 0),
-    );
+    ];
+    try {
+      renderPlanet(...args);
+    } catch (error) {
+      if (software) throw error;
+      useCanvas();
+      renderPlanet(...args);
+    }
     lastGl = t;
   }
   flare(
@@ -685,6 +694,7 @@ function getPt(e) {
   return [e.clientX, e.clientY];
 }
 function begin(e) {
+  if (!playing) return;
   if (mode === "explore" && zoomBegin(e)) return;
   if (e.button > 0 || grip || dialogOpen() || e.target.closest("header,#dock")) return;
   const [x, y] = getPt(e),
@@ -783,7 +793,8 @@ document.addEventListener("visibilitychange", () => {
 });
 stage.oncontextmenu = (e) => e.preventDefault();
 document.onkeydown = (e) => {
-  if (dialogOpen() || e.repeat || (e.target.closest("button") && e.key === "Enter")) return;
+  if (!playing || dialogOpen() || e.repeat || (e.target.closest("button") && e.key === "Enter"))
+    return;
   if (e.key === " " || e.key.startsWith("Arrow") || e.key === "Enter") {
     e.preventDefault();
     if (mode === "idle" || mode === "intro") {
@@ -829,16 +840,35 @@ $("again").onclick = () => {
   $("hint").textContent = "滑动地球，迎接 2027";
   setMode("intro");
 };
-Promise.all([loaded, new Promise((done) => window.addEventListener("load", done, { once: true }))])
-  .then(() => {
+let playing = false;
+const scriptsReady = new Promise((done) => {
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", done, { once: true });
+  else done();
+});
+Promise.all([loaded, scriptsReady])
+  .then(async () => {
+    if (!textures[0] && window.earthHD) {
+      textures[0] = await readMap("assets/textures/2k_earth_daymap.jpg", 5000);
+    }
+    if (!textures[0]) throw Error("Earth day map unavailable");
     startPlanet();
     resize();
+    if (!R) throw Error("Empty viewport");
+    // A swipe against uninitialized geometry corrupts longitude.
+    planet.classList.remove("poster");
+    paint();
+    playing = true;
     requestAnimationFrame(loop);
+    setTimeout(enhancePlanet, 450);
   })
-  .catch((e) => {
+  .catch((error) => {
+    planet.removeAttribute("style");
+    planet.classList.add("poster");
     $("line").hidden = false;
-    $("line").textContent = "地球贴图未加载，点击重试";
+    $("line").textContent = "轻触这里重新连接";
+    $("hint").textContent = "重新加载";
     $("guide").style.pointerEvents = "auto";
     $("guide").onclick = () => location.reload();
-    console.error(e);
+    console.error(error);
   });

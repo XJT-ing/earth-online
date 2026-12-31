@@ -36,6 +36,25 @@ main {
   mix-blend-mode: screen;
   filter: contrast(1.24) brightness(0.98) sepia(0.8) hue-rotate(170deg) saturate(3);
 }
+/* Visible while the first frame is decoding, even if the GPU is unavailable. */
+#earth.poster {
+  width: min(81vw, 49vh);
+  height: min(81vw, 49vh);
+  left: 50%;
+  top: 49.3%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #0a2144 url(preview/poster.jpg) center / cover;
+  box-shadow: 0 0 5px #8ce5ff, 0 0 34px #207ff2aa;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #earth.poster {
+    left: 36%;
+    top: 57%;
+    width: min(46.4vw, 68vh);
+    height: min(46.4vw, 68vh);
+  }
+}
 canvas {
   position: absolute;
   pointer-events: none;

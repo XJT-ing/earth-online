@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#030919" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 44 44%22%3E%3Ccircle cx=%2222%22 cy=%2222%22 r=%2215%22 fill=%22%230a2144%22 stroke=%22%23ffda99%22 stroke-width=%222%22/%3E%3Cellipse cx=%2222%22 cy=%2222%22 rx=%2222%22 ry=%226%22 fill=%22none%22 stroke=%22%23ffda99%22 stroke-width=%222%22 transform=%22rotate(-30 22 22)%22/%3E%3C/svg%3E" />
+    <title>EARTH ONLINE · 2027</title>
+    <link rel="stylesheet" href="assets/style.css" />
+    <link rel="stylesheet" href="assets/greeting.css" />
+  </head>
+  <body>
+    <main id="stage" data-mode="intro">
+      <div class="sky"></div>
+      <canvas id="nebula"></canvas> <canvas id="space"></canvas><canvas id="earth" class="poster"></canvas>
+      <canvas id="fx"></canvas>
+      <header>
+        <button
+          id="brand"
+          aria-haspopup="dialog"
+          aria-controls="greeting"
+          aria-label="EARTH ONLINE · 打开新年贺卡"
+        >
+          <svg viewBox="0 0 52 52" class="mark">
+            <circle cx="26" cy="26" r="16" />
+            <path
+              d="M10 29C6 32 1 37 3 39C7 45 55 17 49 13C47 11 42 12 37 14M19 33L34 20M18 27L26 20M27 32L35 25"
+              stroke-width="2"
+            />
+            <path
+              d="m39 3 1.7 5L46 10l-5.3 1.6L39 17l-1.7-5.4L32 10l5.3-2Z"
+              fill="currentColor"
+              stroke="none"
+            /></svg
+          ><b>EARTH <em>ONLINE</em></b>
+        </button>
+        <div class="tools">
+          <button id="help" aria-label="玩法说明" class="icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 8a4 4 0 1 1 6 3.4c-1.5.9-2 1.2-2 3.2M12 18.5v.5" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <section id="top">
+        <div id="date" class="rule">2026 . 12 . 31</div>
+        <div id="time">23:59:56</div>
+      </section>
+      <div id="msg" role="status"></div>
+      <section id="guide">
+        <div id="line" hidden></div>
+        <button id="track" aria-label="拖动或轻触，推动地球">
+          <svg viewBox="0 0 284 62">
+            <defs>
+              <linearGradient id="gold">
+                <stop stop-color="#ffcc7a" stop-opacity="0" />
+                <stop offset=".5" stop-color="#ffe5ae" />
+                <stop offset="1" stop-color="#ffcc7a" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M0 31h102m80 0h102" stroke="url(#gold)" stroke-width="1" />
+            <g class="chev">
+              <path d="m85 24-7 7 7 7m10-14-7 7 7 7m104-14 7 7-7 7m-10-14 7 7-7 7" />
+            </g>
+            <g id="grip">
+              <circle cx="142" cy="31" r="27" fill="#efbf6d10" stroke-opacity=".5" />
+              <path d="M123 12a27 27 0 0 1 38 0m-38 38a27 27 0 0 0 38 0" />
+              <path
+                stroke-width="1.5"
+                d="M138 28v-8c0-4 5-4 5 0v9-3c.8-3 4-2 4 0v4-2c.8-2.5 4-2 4 0v3c1-2 4-1 4 2 0 8-3 8-3 12h-14c-1-5-8-9-8-12 0-3 3-3 8 1v-7M134 23a6.5 6.5 0 1 1 13 0"
+              />
+            </g>
+          </svg>
+        </button>
+        <div id="hint">滑动地球，迎接 2027</div>
+      </section>
+      <section id="skillBox" hidden>
+        <button id="skill" aria-label="长按蓄力，松开迎接 2027">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="47" />
+            <circle cx="50" cy="50" r="42" stroke-dasharray="1 3" />
+            <path
+              d="M25 60h50M34 55a16 16 0 0 1 32 0M50 20l3 17h-6ZM28 31l12 9-4 4ZM72 31L60 40l4 4ZM31 66h38M42 72h16"
+              stroke-width="2"
+            />
+            <path d="M50 40l3 11 11 4-11 2H47l-11-2 11-4Z" fill="currentColor" />
+          </svg>
+        </button>
+        <span id="skillLabel">长按蓄力，点亮 2027</span>
+      </section>
+      <section id="result" hidden>
+        <div class="rule">2026 · 赛季结算</div>
+        <h1>年度副本通关</h1>
+        <p>365 / 365　经历已存档</p>
+      </section>
+      <section id="bless" hidden>
+        <h1>新年快乐</h1>
+        <p>在这颗星球上，能与你同时在线，<br />是一件很幸运的事。</p>
+      </section>
+      <section id="dock" hidden>
+        <button id="again">
+          <svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1 0 6M5 4v5h5" /></svg>重玩
+        </button>
+        <button id="gift">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-11-1-5-12 0 0 5-12 11-1 0 0Z" /></svg
+          ><span id="giftLabel">抽新年天赋</span>
+        </button>
+        <button id="egg">
+          <svg viewBox="0 0 24 24">
+            <path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2ZM19 2v5m-2.5-2.5h5" /></svg
+          ><span id="count">0 / 7</span>
+        </button>
+      </section>
+    </main>
+    <dialog id="greeting" aria-labelledby="greeting-title">
+      <button id="letter-close" aria-label="关闭贺卡" autofocus>×</button>
+      <div class="letter-art">
+        <canvas id="horizon" width="1120" height="540" aria-hidden="true"></canvas>
+        <div class="letter-title">
+          <div class="rule">EARTH ONLINE</div>
+          <h1 id="greeting-title">2027</h1>
+        </div>
+      </div>
+      <div class="letter-text">
+        <p>地球Online系统提示，</p>
+        <p>恭喜玩家成功通关2026年度副本，玩家记忆已存档，遗憾正在清零，好运正在加载。</p>
+        <p>2027全新地图现已解锁，系统已随机投放惊喜彩蛋，祝您探索愉快，</p>
+        <p class="signoff">新年快乐！</p>
+      </div>
+      <div class="rule stamp">2027 · 01 · 01</div>
+    </dialog>
+    <dialog id="modal">
+      <button id="close" aria-label="关闭">×</button>
+      <article></article>
+    </dialog>
+    <script src="js/planet.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/explore.js"></script>
+    <script src="js/greeting.js"></script>
+  </body>
+</html>
